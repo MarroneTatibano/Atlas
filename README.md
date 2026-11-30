@@ -15,6 +15,7 @@ O Atlas permite cadastrar produtos e categorias, registrar entradas e saídas de
 - **Alerta de estoque baixo:** cada produto tem um estoque mínimo, e a API indica e lista os produtos abaixo dele
 - **Validação** dos dados de entrada, com mensagens de erro por campo
 - **Regras de integridade:** uma categoria com produtos vinculados não pode ser excluída
+- **Documentação interativa** com Swagger UI
 
 ## Tecnologias
 
@@ -24,6 +25,7 @@ O Atlas permite cadastrar produtos e categorias, registrar entradas e saídas de
 - Spring Data JPA / Hibernate
 - Bean Validation
 - PostgreSQL
+- springdoc-openapi (Swagger UI)
 - JUnit 5, Mockito, MockMvc e H2 (testes)
 - Maven
 
@@ -38,11 +40,14 @@ repository   → acesso ao banco de dados (Spring Data JPA)
 model        → entidades JPA (Produto, Categoria, Movimentacao)
 dto          → objetos de entrada e saída da API (records)
 exception    → tratamento global de erros
+config       → configuração da documentação OpenAPI
 ```
 
 As entidades não são expostas diretamente na API: a entrada e a saída usam DTOs, o que separa o formato da API da estrutura do banco.
 
 ## Endpoints
+
+Com a aplicação rodando, a documentação interativa fica em **http://localhost:8080/swagger-ui.html**. Nela é possível ver todas as rotas, os campos de cada requisição e testar a API pelo navegador. A especificação OpenAPI em JSON fica em `http://localhost:8080/v3/api-docs`.
 
 ### Produtos
 
@@ -183,7 +188,7 @@ Um `POST /produtos` sem o preço retorna `400 Bad Request`:
    ./mvnw spring-boot:run
    ```
 
-A API fica disponível em `http://localhost:8080`. As tabelas são criadas automaticamente na primeira execução.
+A API fica disponível em `http://localhost:8080`, e a documentação em `http://localhost:8080/swagger-ui.html`. As tabelas são criadas automaticamente na primeira execução.
 
 ## Testes
 
