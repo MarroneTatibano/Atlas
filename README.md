@@ -1,5 +1,7 @@
 # Atlas
 
+[![CI](https://github.com/MarroneTatibano/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/MarroneTatibano/Atlas/actions/workflows/ci.yml)
+
 API REST para controle de estoque, desenvolvida com Java e Spring Boot.
 
 O Atlas permite cadastrar produtos e categorias, registrar entradas e saídas de estoque e consultar o histórico de movimentações de cada produto. O estoque só é alterado por movimentações, garantindo que o histórico sempre explique o saldo atual.
@@ -199,3 +201,5 @@ Os testes usam o banco em memória **H2**, configurado em `src/test/resources/ap
 ```bash
 ./mvnw test
 ```
+
+Os testes também rodam automaticamente no GitHub Actions a cada push e pull request para o `master`.
