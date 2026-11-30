@@ -23,7 +23,7 @@ O Atlas permite cadastrar produtos e categorias, registrar entradas e saídas de
 - Spring Data JPA / Hibernate
 - Bean Validation
 - PostgreSQL
-- JUnit 5, Mockito e MockMvc
+- JUnit 5, Mockito, MockMvc e H2 (testes)
 - Maven
 
 ## Arquitetura
@@ -178,10 +178,10 @@ A API fica disponível em `http://localhost:8080`. As tabelas são criadas autom
 
 ## Testes
 
-O projeto tem testes unitários dos services (com Mockito) e testes da camada web dos controllers (com `@WebMvcTest` e MockMvc), que não dependem do banco de dados.
+O projeto tem testes unitários dos services (com Mockito), testes da camada web dos controllers (com `@WebMvcTest` e MockMvc) e um teste que sobe a aplicação completa.
+
+Os testes usam o banco em memória **H2**, configurado em `src/test/resources/application.properties`. Por isso não precisam do PostgreSQL nem da variável `DB_PASSWORD`:
 
 ```bash
 ./mvnw test
 ```
-
-O teste `AtlasApplicationTests` sobe a aplicação completa e precisa do PostgreSQL disponível e da variável `DB_PASSWORD` definida.
