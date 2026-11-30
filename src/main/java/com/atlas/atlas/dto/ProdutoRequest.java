@@ -11,6 +11,7 @@ public record ProdutoRequest(
         @NotBlank String nome,
         @NotNull @Positive BigDecimal preco,
         @NotNull @PositiveOrZero Integer estoque,
+        @PositiveOrZero Integer estoqueMinimo,
         Long categoriaId
 ) {
 }

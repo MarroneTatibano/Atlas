@@ -54,6 +54,7 @@ public class ProdutoService {
         produto.setNome(request.nome());
         produto.setPreco(request.preco());
         produto.setEstoque(request.estoque());
+        produto.setEstoqueMinimo(request.estoqueMinimo() != null ? request.estoqueMinimo() : 0);
         produto.setCategoria(buscarCategoria(request.categoriaId()));
         Produto salvo = produtoRepository.save(produto);
 
@@ -69,8 +70,17 @@ public class ProdutoService {
         Produto produto = buscarEntidade(id);
         produto.setNome(request.nome());
         produto.setPreco(request.preco());
+        if (request.estoqueMinimo() != null) {
+            produto.setEstoqueMinimo(request.estoqueMinimo());
+        }
         produto.setCategoria(buscarCategoria(request.categoriaId()));
         return ProdutoResponse.from(produtoRepository.save(produto));
+    }
+
+    public List<ProdutoResponse> listarEstoqueBaixo() {
+        return produtoRepository.findComEstoqueBaixo().stream()
+                .map(ProdutoResponse::from)
+                .toList();
     }
 
     @Transactional

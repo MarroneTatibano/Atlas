@@ -23,6 +23,8 @@ import com.atlas.atlas.dto.ProdutoAtualizacaoRequest;
 import com.atlas.atlas.dto.ProdutoRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -126,7 +128,7 @@ class ProdutoServiceTest {
         when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ProdutoResponse resposta = produtoService.atualizarProduto(1L,
-                new ProdutoAtualizacaoRequest("Dipirona 1g", new BigDecimal("5.00"), null));
+                new ProdutoAtualizacaoRequest("Dipirona 1g", new BigDecimal("5.00"), null, null));
 
         assertEquals("Dipirona 1g", resposta.nome());
         assertEquals(20, resposta.estoque());
@@ -138,7 +140,7 @@ class ProdutoServiceTest {
         when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
 
         produtoService.cadastrarProduto(
-                new ProdutoRequest("Sabonete", new BigDecimal("2.50"), 50, null));
+                new ProdutoRequest("Sabonete", new BigDecimal("2.50"), 50, null, null));
 
         ArgumentCaptor<Movimentacao> captor = ArgumentCaptor.forClass(Movimentacao.class);
         verify(movimentacaoRepository).save(captor.capture());
@@ -151,8 +153,64 @@ class ProdutoServiceTest {
         when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
 
         produtoService.cadastrarProduto(
-                new ProdutoRequest("Sabonete", new BigDecimal("2.50"), 0, null));
+                new ProdutoRequest("Sabonete", new BigDecimal("2.50"), 0, null, null));
 
         verify(movimentacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void produtoAbaixoDoMinimoDeveIndicarEstoqueBaixo() {
+        produto.setEstoqueMinimo(25);
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+
+        ProdutoResponse resposta = produtoService.buscarProduto(1L);
+
+        assertEquals(25, resposta.estoqueMinimo());
+        assertTrue(resposta.estoqueBaixo());
+    }
+
+    @Test
+    void produtoIgualAoMinimoNaoDeveIndicarEstoqueBaixo() {
+        produto.setEstoqueMinimo(20);
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+
+        ProdutoResponse resposta = produtoService.buscarProduto(1L);
+
+        assertFalse(resposta.estoqueBaixo());
+    }
+
+    @Test
+    void cadastrarProdutoSemEstoqueMinimoDeveUsarZero() {
+        when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProdutoResponse resposta = produtoService.cadastrarProduto(
+                new ProdutoRequest("Sabonete", new BigDecimal("2.50"), 50, null, null));
+
+        assertEquals(0, resposta.estoqueMinimo());
+        assertFalse(resposta.estoqueBaixo());
+    }
+
+    @Test
+    void atualizarProdutoSemEstoqueMinimoDeveManterOValorAtual() {
+        produto.setEstoqueMinimo(15);
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProdutoResponse resposta = produtoService.atualizarProduto(1L,
+                new ProdutoAtualizacaoRequest("Dipirona", new BigDecimal("3.49"), null, null));
+
+        assertEquals(15, resposta.estoqueMinimo());
+    }
+
+    @Test
+    void atualizarProdutoComEstoqueMinimoDeveAlterarOValor() {
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProdutoResponse resposta = produtoService.atualizarProduto(1L,
+                new ProdutoAtualizacaoRequest("Dipirona", new BigDecimal("3.49"), 30, null));
+
+        assertEquals(30, resposta.estoqueMinimo());
+        assertTrue(resposta.estoqueBaixo());
     }
 }

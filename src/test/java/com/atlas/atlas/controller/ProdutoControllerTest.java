@@ -37,7 +37,10 @@ class ProdutoControllerTest {
     private ProdutoService produtoService;
 
     private final ProdutoResponse dipirona =
-            new ProdutoResponse(4L, "Dipirona", new BigDecimal("3.49"), 20, null);
+            new ProdutoResponse(4L, "Dipirona", new BigDecimal("3.49"), 20, 5, false, null);
+
+    private final ProdutoResponse shampoo =
+            new ProdutoResponse(7L, "Shampoo", new BigDecimal("12.90"), 2, 10, true, null);
 
     @Test
     void buscarProdutoDeveRetornar200ComOProduto() throws Exception {
@@ -123,6 +126,40 @@ class ProdutoControllerTest {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.erro").value("Estoque insuficiente. Disponível: 20"));
+    }
+
+    @Test
+    void buscarProdutoDeveMostrarEstoqueMinimoEAlerta() throws Exception {
+        when(produtoService.buscarProduto(4L)).thenReturn(dipirona);
+
+        mockMvc.perform(get("/produtos/4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estoqueMinimo").value(5))
+                .andExpect(jsonPath("$.estoqueBaixo").value(false));
+    }
+
+    @Test
+    void listarEstoqueBaixoDeveRetornarOsProdutosAbaixoDoMinimo() throws Exception {
+        when(produtoService.listarEstoqueBaixo()).thenReturn(List.of(shampoo));
+
+        mockMvc.perform(get("/produtos/estoque-baixo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nome").value("Shampoo"))
+                .andExpect(jsonPath("$[0].estoqueBaixo").value(true));
+    }
+
+    @Test
+    void cadastrarProdutoComEstoqueMinimoNegativoDeveRetornar400() throws Exception {
+        mockMvc.perform(post("/produtos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "nome": "Dipirona", "preco": 3.49, "estoque": 20, "estoqueMinimo": -1 }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.estoqueMinimo").exists());
+
+        verify(produtoService, never()).cadastrarProduto(any());
     }
 
     @Test

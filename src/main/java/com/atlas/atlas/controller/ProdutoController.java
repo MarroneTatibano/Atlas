@@ -33,6 +33,11 @@ public class ProdutoController {
         return produtoService.listarProdutos(categoriaId);
     }
 
+    @GetMapping("/produtos/estoque-baixo")
+    public List<ProdutoResponse> listarEstoqueBaixo() {
+        return produtoService.listarEstoqueBaixo();
+    }
+
     @PostMapping("/produtos")
     @ResponseStatus(HttpStatus.CREATED)
     public ProdutoResponse cadastrarProduto(@Valid @RequestBody ProdutoRequest request) {

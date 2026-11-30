@@ -9,6 +9,8 @@ public record ProdutoResponse(
         String nome,
         BigDecimal preco,
         Integer estoque,
+        Integer estoqueMinimo,
+        boolean estoqueBaixo,
         CategoriaResponse categoria
 ) {
     public static ProdutoResponse from(Produto produto) {
@@ -17,6 +19,8 @@ public record ProdutoResponse(
                 produto.getNome(),
                 produto.getPreco(),
                 produto.getEstoque(),
+                produto.getEstoqueMinimo(),
+                produto.isEstoqueBaixo(),
                 produto.getCategoria() != null
                         ? CategoriaResponse.from(produto.getCategoria())
                         : null

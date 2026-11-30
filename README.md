@@ -12,6 +12,7 @@ O Atlas permite cadastrar produtos e categorias, registrar entradas e saídas de
 - **Entrada e saída de estoque**, com bloqueio de saída maior que o estoque disponível
 - **Histórico de movimentações** por produto, com tipo, quantidade e data/hora
 - **Estoque inicial** do cadastro registrado automaticamente no histórico
+- **Alerta de estoque baixo:** cada produto tem um estoque mínimo, e a API indica e lista os produtos abaixo dele
 - **Validação** dos dados de entrada, com mensagens de erro por campo
 - **Regras de integridade:** uma categoria com produtos vinculados não pode ser excluída
 
@@ -51,7 +52,7 @@ As entidades não são expostas diretamente na API: a entrada e a saída usam DT
 | `GET` | `/produtos?categoriaId={id}` | Lista os produtos de uma categoria |
 | `GET` | `/produtos/{id}` | Busca um produto |
 | `POST` | `/produtos` | Cadastra um produto |
-| `PUT` | `/produtos/{id}` | Atualiza nome, preço e categoria |
+| `PUT` | `/produtos/{id}` | Atualiza nome, preço, estoque mínimo e categoria |
 | `DELETE` | `/produtos/{id}` | Exclui um produto e seu histórico |
 
 ### Estoque
@@ -61,6 +62,7 @@ As entidades não são expostas diretamente na API: a entrada e a saída usam DT
 | `POST` | `/produtos/{id}/entrada` | Registra uma entrada de estoque |
 | `POST` | `/produtos/{id}/saida` | Registra uma saída de estoque |
 | `GET` | `/produtos/{id}/movimentacoes` | Lista o histórico do produto (mais recentes primeiro) |
+| `GET` | `/produtos/estoque-baixo` | Lista os produtos com estoque abaixo do mínimo (menor estoque primeiro) |
 
 ### Categorias
 
@@ -83,9 +85,12 @@ As entidades não são expostas diretamente na API: a entrada e a saída usam DT
   "nome": "Dipirona 500mg c/10",
   "preco": 3.49,
   "estoque": 20,
+  "estoqueMinimo": 10,
   "categoriaId": 1
 }
 ```
+
+O `estoqueMinimo` e o `categoriaId` são opcionais. Sem `estoqueMinimo`, o valor é 0 (sem alerta).
 
 Resposta `201 Created`:
 
@@ -95,9 +100,13 @@ Resposta `201 Created`:
   "nome": "Dipirona 500mg c/10",
   "preco": 3.49,
   "estoque": 20,
+  "estoqueMinimo": 10,
+  "estoqueBaixo": false,
   "categoria": { "id": 1, "nome": "Medicamentos" }
 }
 ```
+
+O campo `estoqueBaixo` é `true` quando o estoque está abaixo do mínimo.
 
 **Registrar uma saída**
 
@@ -178,7 +187,7 @@ A API fica disponível em `http://localhost:8080`. As tabelas são criadas autom
 
 ## Testes
 
-O projeto tem testes unitários dos services (com Mockito), testes da camada web dos controllers (com `@WebMvcTest` e MockMvc) e um teste que sobe a aplicação completa.
+O projeto tem testes unitários dos services (com Mockito), testes da camada web dos controllers (com `@WebMvcTest` e MockMvc), testes das consultas ao banco (com `@DataJpaTest`) e um teste que sobe a aplicação completa.
 
 Os testes usam o banco em memória **H2**, configurado em `src/test/resources/application.properties`. Por isso não precisam do PostgreSQL nem da variável `DB_PASSWORD`:
 
