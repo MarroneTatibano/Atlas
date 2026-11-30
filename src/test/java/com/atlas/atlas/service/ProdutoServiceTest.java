@@ -19,8 +19,14 @@ import com.atlas.atlas.repository.MovimentacaoRepository;
 import java.math.BigDecimal;
 import java.util.Optional;
 import com.atlas.atlas.repository.CategoriaRepository;
+import com.atlas.atlas.dto.PaginaResponse;
 import com.atlas.atlas.dto.ProdutoAtualizacaoRequest;
 import com.atlas.atlas.dto.ProdutoRequest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -156,6 +163,55 @@ class ProdutoServiceTest {
                 new ProdutoRequest("Sabonete", new BigDecimal("2.50"), 0, null, null));
 
         verify(movimentacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void listarProdutosSemCategoriaDeveBuscarTodosPaginadoPorNome() {
+        when(produtoRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(produto), PageRequest.of(0, 10), 1));
+
+        PaginaResponse<ProdutoResponse> resposta = produtoService.listarProdutos(null, 0, 10);
+
+        assertEquals(1, resposta.conteudo().size());
+        assertEquals("Dipirona", resposta.conteudo().get(0).nome());
+        assertEquals(1, resposta.totalElementos());
+        assertEquals(1, resposta.totalPaginas());
+        assertTrue(resposta.ultima());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(produtoRepository).findAll(captor.capture());
+        assertEquals(0, captor.getValue().getPageNumber());
+        assertEquals(10, captor.getValue().getPageSize());
+        assertEquals(Sort.Direction.ASC, captor.getValue().getSort().getOrderFor("nome").getDirection());
+    }
+
+    @Test
+    void listarProdutosComCategoriaDeveFiltrarPelaCategoria() {
+        when(produtoRepository.findByCategoriaId(eq(2L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(produto), PageRequest.of(1, 5), 6));
+
+        PaginaResponse<ProdutoResponse> resposta = produtoService.listarProdutos(2L, 1, 5);
+
+        assertEquals(1, resposta.pagina());
+        assertEquals(6, resposta.totalElementos());
+        assertEquals(2, resposta.totalPaginas());
+        verify(produtoRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void listarProdutosComPaginaNegativaDeveLancarBadRequest() {
+        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+                () -> produtoService.listarProdutos(null, -1, 10));
+
+        assertEquals(HttpStatus.BAD_REQUEST, erro.getStatusCode());
+        verify(produtoRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void listarProdutosComTamanhoForaDoLimiteDeveLancarBadRequest() {
+        assertThrows(ResponseStatusException.class, () -> produtoService.listarProdutos(null, 0, 0));
+        assertThrows(ResponseStatusException.class, () -> produtoService.listarProdutos(null, 0, 101));
+        verify(produtoRepository, never()).findAll(any(Pageable.class));
     }
 
     @Test

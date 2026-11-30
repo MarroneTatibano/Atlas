@@ -10,7 +10,7 @@ O Atlas permite cadastrar produtos e categorias, registrar entradas e saídas de
 
 - **Produtos:** cadastro, listagem, busca por id, atualização e exclusão
 - **Categorias:** CRUD completo, com nomes únicos (sem diferenciar maiúsculas e minúsculas)
-- **Filtro** de produtos por categoria
+- **Listagem paginada** de produtos, ordenada pelo nome e com filtro por categoria
 - **Entrada e saída de estoque**, com bloqueio de saída maior que o estoque disponível
 - **Histórico de movimentações** por produto, com tipo, quantidade e data/hora
 - **Estoque inicial** do cadastro registrado automaticamente no histórico
@@ -55,8 +55,9 @@ Com a aplicação rodando, a documentação interativa fica em **http://localhos
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/produtos` | Lista os produtos |
-| `GET` | `/produtos?categoriaId={id}` | Lista os produtos de uma categoria |
+| `GET` | `/produtos` | Lista os produtos de forma paginada (padrão: página 0, 10 itens) |
+| `GET` | `/produtos?pagina={n}&tamanho={n}` | Escolhe a página e a quantidade por página (1 a 100) |
+| `GET` | `/produtos?categoriaId={id}` | Lista os produtos de uma categoria (também paginado) |
 | `GET` | `/produtos/{id}` | Busca um produto |
 | `POST` | `/produtos` | Cadastra um produto |
 | `PUT` | `/produtos/{id}` | Atualiza nome, preço, estoque mínimo e categoria |
@@ -115,6 +116,26 @@ Resposta `201 Created`:
 
 O campo `estoqueBaixo` é `true` quando o estoque está abaixo do mínimo.
 
+**Listar produtos (paginado)**
+
+`GET /produtos?pagina=0&tamanho=2`
+
+Resposta `200 OK`:
+
+```json
+{
+  "conteudo": [
+    { "id": 1, "nome": "Dipirona 500mg c/10", "preco": 3.49, "estoque": 20, "estoqueMinimo": 10, "estoqueBaixo": false, "categoria": { "id": 1, "nome": "Medicamentos" } },
+    { "id": 2, "nome": "Sabonete", "preco": 2.50, "estoque": 50, "estoqueMinimo": 0, "estoqueBaixo": false, "categoria": null }
+  ],
+  "pagina": 0,
+  "tamanho": 2,
+  "totalElementos": 3,
+  "totalPaginas": 2,
+  "ultima": false
+}
+```
+
 **Registrar uma saída**
 
 `POST /produtos/1/saida`
@@ -144,7 +165,7 @@ Um `POST /produtos` sem o preço retorna `400 Bad Request`:
 | `200 OK` | Consulta, atualização ou movimentação realizada |
 | `201 Created` | Produto ou categoria cadastrado |
 | `204 No Content` | Exclusão realizada |
-| `400 Bad Request` | Dados inválidos ou categoria informada inexistente |
+| `400 Bad Request` | Dados inválidos, categoria informada inexistente ou paginação inválida |
 | `404 Not Found` | Produto ou categoria não encontrado |
 | `409 Conflict` | Estoque insuficiente, nome de categoria repetido ou categoria com produtos |
 

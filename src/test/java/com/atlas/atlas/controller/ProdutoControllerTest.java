@@ -1,6 +1,7 @@
 package com.atlas.atlas.controller;
 
 import com.atlas.atlas.dto.MovimentacaoEstoqueRequest;
+import com.atlas.atlas.dto.PaginaResponse;
 import com.atlas.atlas.dto.ProdutoRequest;
 import com.atlas.atlas.dto.ProdutoResponse;
 import com.atlas.atlas.service.ProdutoService;
@@ -64,15 +65,46 @@ class ProdutoControllerTest {
     }
 
     @Test
-    void listarProdutosPorCategoriaDeveRepassarOFiltro() throws Exception {
-        when(produtoService.listarProdutos(2L)).thenReturn(List.of(dipirona));
+    void listarProdutosSemParametrosDeveUsarPagina0ETamanho10() throws Exception {
+        when(produtoService.listarProdutos(null, 0, 10))
+                .thenReturn(new PaginaResponse<>(List.of(dipirona, shampoo), 0, 10, 2, 1, true));
 
-        mockMvc.perform(get("/produtos").param("categoriaId", "2"))
+        mockMvc.perform(get("/produtos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].nome").value("Dipirona"));
+                .andExpect(jsonPath("$.conteudo.length()").value(2))
+                .andExpect(jsonPath("$.conteudo[0].nome").value("Dipirona"))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(10))
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(1))
+                .andExpect(jsonPath("$.ultima").value(true));
+    }
 
-        verify(produtoService).listarProdutos(2L);
+    @Test
+    void listarProdutosDeveRepassarFiltroPaginaETamanho() throws Exception {
+        when(produtoService.listarProdutos(2L, 1, 5))
+                .thenReturn(new PaginaResponse<>(List.of(dipirona), 1, 5, 6, 2, true));
+
+        mockMvc.perform(get("/produtos")
+                        .param("categoriaId", "2")
+                        .param("pagina", "1")
+                        .param("tamanho", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo[0].nome").value("Dipirona"))
+                .andExpect(jsonPath("$.pagina").value(1));
+
+        verify(produtoService).listarProdutos(2L, 1, 5);
+    }
+
+    @Test
+    void listarProdutosComTamanhoInvalidoDeveRetornar400ComMensagem() throws Exception {
+        when(produtoService.listarProdutos(null, 0, 500))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "O tamanho da página deve estar entre 1 e 100"));
+
+        mockMvc.perform(get("/produtos").param("tamanho", "500"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("O tamanho da página deve estar entre 1 e 100"));
     }
 
     @Test

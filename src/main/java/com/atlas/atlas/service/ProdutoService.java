@@ -2,6 +2,7 @@ package com.atlas.atlas.service;
 
 import com.atlas.atlas.dto.MovimentacaoEstoqueRequest;
 import com.atlas.atlas.dto.MovimentacaoResponse;
+import com.atlas.atlas.dto.PaginaResponse;
 import com.atlas.atlas.dto.ProdutoAtualizacaoRequest;
 import com.atlas.atlas.dto.ProdutoRequest;
 import com.atlas.atlas.dto.ProdutoResponse;
@@ -12,6 +13,10 @@ import com.atlas.atlas.model.TipoMovimentacao;
 import com.atlas.atlas.repository.CategoriaRepository;
 import com.atlas.atlas.repository.MovimentacaoRepository;
 import com.atlas.atlas.repository.ProdutoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +26,8 @@ import java.util.List;
 
 @Service
 public class ProdutoService {
+
+    private static final int TAMANHO_MAXIMO_PAGINA = 100;
 
     private final ProdutoRepository produtoRepository;
     private final MovimentacaoRepository movimentacaoRepository;
@@ -34,14 +41,24 @@ public class ProdutoService {
         this.categoriaRepository = categoriaRepository;
     }
 
-    public List<ProdutoResponse> listarProdutos(Long categoriaId) {
-        List<Produto> produtos = (categoriaId == null)
-                ? produtoRepository.findAll()
-                : produtoRepository.findByCategoriaId(categoriaId);
+    public PaginaResponse<ProdutoResponse> listarProdutos(Long categoriaId, int pagina, int tamanho) {
+        if (pagina < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A página deve ser maior ou igual a 0");
+        }
+        if (tamanho < 1 || tamanho > TAMANHO_MAXIMO_PAGINA) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O tamanho da página deve estar entre 1 e " + TAMANHO_MAXIMO_PAGINA);
+        }
 
-        return produtos.stream()
-                .map(ProdutoResponse::from)
-                .toList();
+        Pageable pageable = PageRequest.of(pagina, tamanho, Sort.by("nome").and(Sort.by("id")));
+
+        Page<Produto> produtos = (categoriaId == null)
+                ? produtoRepository.findAll(pageable)
+                : produtoRepository.findByCategoriaId(categoriaId, pageable);
+
+        return PaginaResponse.from(produtos.map(ProdutoResponse::from));
     }
 
     public ProdutoResponse buscarProduto(Long id) {

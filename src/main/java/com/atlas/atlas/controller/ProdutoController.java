@@ -2,6 +2,7 @@ package com.atlas.atlas.controller;
 
 import com.atlas.atlas.dto.MovimentacaoEstoqueRequest;
 import com.atlas.atlas.dto.MovimentacaoResponse;
+import com.atlas.atlas.dto.PaginaResponse;
 import com.atlas.atlas.dto.ProdutoAtualizacaoRequest;
 import com.atlas.atlas.dto.ProdutoRequest;
 import com.atlas.atlas.dto.ProdutoResponse;
@@ -34,11 +35,16 @@ public class ProdutoController {
     }
 
     @GetMapping("/produtos")
-    @Operation(summary = "Lista os produtos", description = "Pode ser filtrada por categoria.")
-    public List<ProdutoResponse> listarProdutos(
+    @Operation(summary = "Lista os produtos de forma paginada",
+            description = "Ordenados pelo nome. Pode ser filtrada por categoria.")
+    public PaginaResponse<ProdutoResponse> listarProdutos(
             @Parameter(description = "Id da categoria para filtrar (opcional)")
-            @RequestParam(required = false) Long categoriaId) {
-        return produtoService.listarProdutos(categoriaId);
+            @RequestParam(required = false) Long categoriaId,
+            @Parameter(description = "Número da página, começando em 0")
+            @RequestParam(defaultValue = "0") int pagina,
+            @Parameter(description = "Quantidade de produtos por página (1 a 100)")
+            @RequestParam(defaultValue = "10") int tamanho) {
+        return produtoService.listarProdutos(categoriaId, pagina, tamanho);
     }
 
     @GetMapping("/produtos/estoque-baixo")
