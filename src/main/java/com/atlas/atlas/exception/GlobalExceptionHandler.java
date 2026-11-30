@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -25,6 +26,12 @@ public class GlobalExceptionHandler {
         }
 
         return erros;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> tratarTipoDeParametroInvalido(MethodArgumentTypeMismatchException ex) {
+        return Map.of("erro", "Parâmetro '" + ex.getName() + "' inválido: '" + ex.getValue() + "'");
     }
 
     @ExceptionHandler(ResponseStatusException.class)

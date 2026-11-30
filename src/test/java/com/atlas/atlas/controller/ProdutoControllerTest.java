@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -105,6 +106,24 @@ class ProdutoControllerTest {
         mockMvc.perform(get("/produtos").param("tamanho", "500"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erro").value("O tamanho da página deve estar entre 1 e 100"));
+    }
+
+    @Test
+    void listarProdutosComPaginaNaoNumericaDeveRetornar400ComMensagem() throws Exception {
+        mockMvc.perform(get("/produtos").param("pagina", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("Parâmetro 'pagina' inválido: 'abc'"));
+
+        verify(produtoService, never()).listarProdutos(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void buscarProdutoComIdNaoNumericoDeveRetornar400ComMensagem() throws Exception {
+        mockMvc.perform(get("/produtos/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("Parâmetro 'id' inválido: 'abc'"));
+
+        verify(produtoService, never()).buscarProduto(any());
     }
 
     @Test
